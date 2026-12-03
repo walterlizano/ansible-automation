@@ -29,6 +29,27 @@
         pkg:
           - borgmatic
 
+    - name: Install the Slack notification script
+      ansible.builtin.copy:
+        src: borgmatic-slack-notify.py
+        dest: /usr/local/sbin/borgmatic-slack-notify.py
+        mode: "0755"
+
+    - name: Install Slack notification settings
+      ansible.builtin.template:
+        src: slack-notification.json.j2
+        dest: "{{ borgmatic_etc_dir }}/slack-notification.json"
+        mode: "0400"
+
+    - name: Install the Slack token for borgmatic
+      ansible.builtin.copy:
+        content: "{{ slack_token }}"
+        dest: "{{ borgmatic_etc_dir }}/slack-token"
+        owner: root
+        group: root
+        mode: "0400"
+      no_log: true
+
     - name: Make borgmatic timer drop-in directory
       ansible.builtin.file:
         path: /etc/systemd/system/borgmatic.timer.d

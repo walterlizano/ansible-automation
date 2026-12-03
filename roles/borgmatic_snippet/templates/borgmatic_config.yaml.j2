@@ -10,5 +10,14 @@ repositories:
 
 after_backup:
     - /usr/local/sbin/borg-repository-metrics.py success {repository}
+    - /usr/local/sbin/borgmatic-slack-notify.py successes {configuration_filename} {repository}
 on_error:
     - /usr/local/sbin/borg-repository-metrics.py failure {repository}
+    - /usr/local/sbin/borgmatic-slack-notify.py failures {configuration_filename} {repository}
+
+{% if borgmatic_snippet_name == 'system' %}
+before_everything:
+    - /usr/local/sbin/borgmatic-slack-notify.py begin
+after_everything:
+    - /usr/local/sbin/borgmatic-slack-notify.py report
+{% endif %}

@@ -97,6 +97,21 @@
         fail_msg: "Failing checks: {{ verify_failures }}"
         success_msg: "Slack metrics verified"
 
+- name: Verify Borg backup notifications
+  hosts: backup_sources
+  gather_facts: false
+  vars:
+    verify_failures: []
+  tasks:
+    - name: Verify Borg backup notifications
+      ansible.builtin.include_tasks: verify/borg_backup_notifications.yml
+
+    - name: Report
+      ansible.builtin.assert:
+        that: verify_failures | length == 0
+        fail_msg: "Failing checks: {{ verify_failures }}"
+        success_msg: "Borg backup notifications verified"
+
 - name: Verify the alert sink
   hosts: grafana
   gather_facts: false

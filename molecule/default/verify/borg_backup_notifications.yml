@@ -1,0 +1,33 @@
+---
+- name: Borg backup notifications
+  become: true
+  block:
+    - name: Read the borgmatic system backup configuration
+      ansible.builtin.slurp:
+        src: /etc/borgmatic.d/system.yaml
+      register: _borg_system_config
+
+    - name: Check that borgmatic will collect backup outcomes and report once
+      ansible.builtin.assert:
+        that:
+          - >-
+            'borgmatic-slack-notify.py successes {configuration_filename} {repository}'
+            in (_borg_system_config.content | b64decode)
+          - >-
+            'borgmatic-slack-notify.py failures {configuration_filename} {repository}'
+            in (_borg_system_config.content | b64decode)
+          - >-
+            'borgmatic-slack-notify.py begin'
+            in (_borg_system_config.content | b64decode)
+          - >-
+            'borgmatic-slack-notify.py report'
+            in (_borg_system_config.content | b64decode)
+        fail_msg: "The borgmatic result-reporting hooks are not configured"
+
+  rescue:
+    - name: Record Borg backup notification failure
+      ansible.builtin.set_fact:
+        verify_failures: >-
+          {{ verify_failures
+          + ['borg backup result-reporting hooks: '
+          ~ (ansible_failed_result.msg | default('failed'))] }}
