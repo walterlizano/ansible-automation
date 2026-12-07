@@ -1,0 +1,46 @@
+---
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: Borg backup freshness
+    folder: Backups
+    interval: 1m
+    rules:
+      - uid: borg-backup-stale
+        title: Borg backup missing or stale
+        condition: B
+        data:
+          - refId: A
+            relativeTimeRange:
+              from: 60
+              to: 0
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: (time() - maintenance_borg_repository_last_archive_timestamp_seconds) / 3600 > 24
+              instant: true
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator:
+                    type: gt
+                    params: [0]
+        noDataState: Alerting
+        execErrState: Error
+        for: 5m
+        annotations:
+          summary: >-
+            Borg backup for {{ $labels.source }}/{{ $labels.backup_set }}
+            on {{ $labels.store }} is more than 24 hours old
+          description: >-
+            No successful archive has been recorded for repository
+            {{ $labels.repository }} on {{ $labels.store }} in the last 24 hours.
+            Backup age: {{ printf "%.1f" $values.A.Value }} hours.
+        labels:
+          severity: warning
+        notification_settings:
+          receiver: comité-informatique-bots
