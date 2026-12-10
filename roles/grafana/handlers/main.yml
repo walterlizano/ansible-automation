@@ -1,11 +1,4 @@
 ---
-- name: Reload grafana
-  become: true
-  ansible.builtin.systemd:
-    name: grafana-server
-    state: restarted
-  listen: grafana changed
-
 - name: Reload loki
   become: true
   ansible.builtin.systemd:

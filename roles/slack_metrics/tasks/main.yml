@@ -8,48 +8,45 @@
         pkg:
           - python3
 
-    - name: Make /etc/slack-metrics directory
-      ansible.builtin.file:
-        path: /etc/slack-metrics
-        state: directory
-        mode: u=rwx,g=,o=
-
-    - name: Instanciate slack token
-      ansible.builtin.copy:
-        content: "{{ slack_metrics_token }}"
-        dest: /etc/slack-metrics/token
-        mode: u=r,g=,o=
-      no_log: true
-      notify:
-        - slack-metrics changed
-
     - name: Copy slack-metrics script
       ansible.builtin.copy:
         src: slack-metrics
         dest: /usr/local/bin/slack-metrics
         mode: u=rwx,g=rx,o=rx
-      notify:
-        - slack-metrics changed
+      register: _slack_metrics_script
 
     - name: Instanciate slack-metrics systemd service
       ansible.builtin.template:
         src: slack-metrics.service.j2
         dest: /etc/systemd/system/slack-metrics.service
         mode: u=rw,g=r,o=r
-      notify:
-        - systemd changed
-        - slack-metrics changed
+      register: _slack_metrics_service
+      notify: systemd changed
 
     - name: Instanciate slack-metrics systemd timer
       ansible.builtin.copy:
         src: slack-metrics.timer
         dest: /etc/systemd/system/slack-metrics.timer
         mode: u=rw,g=r,o=r
-      notify:
-        - systemd changed
+      register: _slack_metrics_timer
+      notify: systemd changed
 
     - name: Force handlers to run immediately
       ansible.builtin.meta: flush_handlers
+
+    - name: Run slack-metrics after its service or token changes
+      ansible.builtin.systemd:
+        name: slack-metrics.service
+        state: started
+      when: >-
+        _slack_metrics_script.changed
+        or _slack_metrics_service.changed
+        or _slack_metrics_timer.changed
+        or (_slack_credentials_metrics_token.changed | default(false))
+        or (
+          not (deployment_is_dev | bool)
+          and (_slack_credentials_shared_token.changed | default(false))
+        )
 
     - name: Enable slack-metrics systemd timer
       ansible.builtin.systemd:

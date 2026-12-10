@@ -8,7 +8,7 @@ Type=oneshot
 # Writes slack.prom in its state directory, /var/lib/slack-metrics
 ExecStart=/usr/local/bin/slack-metrics
 # Readable only by this service, in $CREDENTIALS_DIRECTORY
-LoadCredential=slack-token:/etc/slack-metrics/token
+LoadCredential=slack-token:{{ '/etc/slack/metrics-token' if deployment_is_dev | bool else '/etc/slack/token' }}
 StateDirectory=slack-metrics
 # It only talks to Slack and writes its state directory: a throwaway
 # unprivileged user, with a read-only view of the system

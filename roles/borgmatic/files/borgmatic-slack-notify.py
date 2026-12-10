@@ -33,9 +33,7 @@ from urllib.request import Request, urlopen
 
 CONFIG_DIR = Path("/etc/borgmatic.d")
 NOTIFICATION_CONFIG = CONFIG_DIR / "slack-notification.json"
-TOKEN_PATH = CONFIG_DIR / "slack-token"
-# Not /run: unsent summaries must survive a reboot
-STATE_DIR = Path("/var/lib/borgmatic-slack-notify")
+STATE_DIR = Path("/run/borgmatic-slack-notify")
 STATE_PATH = STATE_DIR / "results.json"
 UNSENT_PATH = STATE_DIR / "unsent.json"
 LOCK_PATH = STATE_DIR / "lock"
@@ -155,7 +153,6 @@ def summary(results: list[dict[str, str]]) -> str:
 def notification_settings() -> tuple[str, str, str]:
     try:
         settings = json.loads(NOTIFICATION_CONFIG.read_text(encoding="utf-8"))
-        token = TOKEN_PATH.read_text(encoding="utf-8").strip()
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"Cannot read Slack notification settings: {error}") from error
 
@@ -164,6 +161,14 @@ def notification_settings() -> tuple[str, str, str]:
 
     url = settings.get("url")
     channel = settings.get("channel")
+    credentials_directory = os.environ.get("CREDENTIALS_DIRECTORY")
+    if not credentials_directory:
+        raise ValueError("Slack token systemd credential is unavailable")
+    token_path = Path(credentials_directory) / "slack-token"
+    try:
+        token = token_path.read_text(encoding="utf-8").strip()
+    except OSError as error:
+        raise ValueError(f"Cannot read Slack token credential: {error}") from error
     if not isinstance(url, str) or not url:
         raise ValueError("Slack notification URL is missing")
     if not isinstance(channel, str) or not channel:

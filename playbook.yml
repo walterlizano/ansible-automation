@@ -68,6 +68,8 @@
   hosts: backup_sources
   roles:
     - systemd_handlers
+    - role: slack_credentials
+      tags: ["slack_credentials"]
     - borgmatic
     - role: borg_backup_monitor
       tags: ["borg_backup_monitor"]
@@ -89,6 +91,8 @@
   hosts: grafana
   roles:
     - role: systemd_handlers
+    - role: slack_credentials
+      tags: ["slack_credentials"]
     # Development only: stands in for Slack, see group_vars/all/vars.yml
     - role: alert_sink
       tags: ["alert_sink"]
@@ -137,6 +141,10 @@
   hosts: slack_metrics
   roles:
     - role: systemd_handlers
+    - role: slack_credentials
+      tags: ["slack_credentials"]
+      vars:
+        slack_credentials_install_metrics_token: true
     - role: slack_metrics
       tags: ["slack_metrics"]
   tags: ["slack_metrics"]

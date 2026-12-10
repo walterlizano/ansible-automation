@@ -41,14 +41,18 @@
         dest: "{{ borgmatic_etc_dir }}/slack-notification.json"
         mode: "0400"
 
-    - name: Install the Slack token for borgmatic
+    - name: Make borgmatic service drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/borgmatic.service.d
+        state: directory
+        mode: "0755"
+
+    - name: Hand the shared Slack token to borgmatic
       ansible.builtin.copy:
-        content: "{{ slack_token }}"
-        dest: "{{ borgmatic_etc_dir }}/slack-token"
-        owner: root
-        group: root
-        mode: "0400"
-      no_log: true
+        src: borgmatic-slack-token.conf
+        dest: /etc/systemd/system/borgmatic.service.d/slack-token.conf
+        mode: "0644"
+      notify: systemd changed
 
     - name: Make borgmatic timer drop-in directory
       ansible.builtin.file:

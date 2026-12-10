@@ -1,0 +1,36 @@
+---
+- name: Slack credentials
+  become: true
+  block:
+    - name: Make /etc/slack directory
+      ansible.builtin.file:
+        path: /etc/slack
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Install the shared Slack token
+      ansible.builtin.copy:
+        content: "{{ slack_token }}"
+        dest: "{{ slack_token_path }}"
+        owner: root
+        group: root
+        mode: "0400"
+      no_log: true
+      register: _slack_credentials_shared_token
+      notify: slack notification credential changed
+
+    - name: Install the Slack metrics token for development
+      ansible.builtin.copy:
+        content: "{{ slack_metrics_token }}"
+        dest: /etc/slack/metrics-token
+        owner: root
+        group: root
+        mode: "0400"
+      when:
+        - deployment_is_dev | bool
+        - inventory_hostname in groups['slack_metrics']
+        - slack_credentials_install_metrics_token | bool
+      no_log: true
+      register: _slack_credentials_metrics_token

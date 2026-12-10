@@ -18,7 +18,7 @@ contactPoints:
           recipient: "{{ slack_alerts_channel }}"
           # chat.postMessage, or the alert sink in development
           endpointUrl: "{{ slack_post_message_url }}"
-          # The credential of grafana-server-slack-token.conf
+          # The credential of grafana-server.service
           token: "$__file{/run/credentials/grafana-server.service/slack-token}"
   - orgId: 1
     name: comité-informatique-bots

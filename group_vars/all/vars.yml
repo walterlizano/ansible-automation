@@ -25,5 +25,6 @@ alert_sink_url: "http://{{ hostvars[groups['grafana'] | first].wireguard_address
 alert_sink_token: xoxb-alert-sink-development-token
 slack_post_message_url: "{{ alert_sink_url if deployment_is_dev | bool else 'https://slack.com' }}/api/chat.postMessage"
 slack_token: "{{ alert_sink_token if deployment_is_dev | bool else vault_slack_token }}"
+slack_token_path: /etc/slack/token
 slack_alerts_channel: "#comité-informatique"
 slack_info_channel: "#comité-informatique-bots"

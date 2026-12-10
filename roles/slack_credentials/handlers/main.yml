@@ -1,0 +1,19 @@
+---
+- name: Gather services for Slack credential refresh
+  become: true
+  ansible.builtin.service_facts:
+  listen:
+    - slack notification credential changed
+    - grafana changed
+
+- name: Restart Grafana with the updated Slack credential
+  become: true
+  ansible.builtin.systemd:
+    name: grafana-server.service
+    state: restarted
+  when:
+    - inventory_hostname in groups['grafana']
+    - "'grafana-server.service' in ansible_facts.services"
+  listen:
+    - slack notification credential changed
+    - grafana changed
